@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Team Hover: Components</title>
+  <title>Autonomous Rocket Landing Simulator: Components</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,18 +12,93 @@
 
 <h1>Components</h1>
 
-<h2>Potentiometer angle sensor</h2>
+<h2>Inside the simulator</h2>
 
-<p>A potentiometer at the pivot measures the arm's angle. The Pico reads it on pin GP26 as a number from 0 to 65535. We recorded the reading with the arm at 0 and at 90 degrees, and convert between the two. To test it, we held the arm at -60, 0, and 60 degrees and checked the angle printed in Thonny.</p>
+<p>The program separates the flight environment, geometry, controls, graphics and learning algorithm into Python classes, which represent most of the code. Each component contributes to the closed-loop landing task.</p>
 
-<img src="media/pot-mount.jpg" alt="The stand clamped under a lab bench with the arm hanging free." width="300">
-<img src="media/pot-wire-signal.jpg" alt="A jumper from the potentiometer's center pin to GP26." width="300">
+<h2>Physics engine</h2>
 
-<h2>Transistor switch</h2>
+<p><code>RocketEnv</code></p>
 
-<p>The motor needs more current than a Pico pin can supply, so a transistor switches it on and off for the Pico. We tested the transistor on an LED first: the LED blinks once a second, driven only through the transistor.</p>
+<p>The rocket moves in a 2D plane under thrust, gravity and linear drag. Steering produces angular acceleration with damping. Semi-implicit Euler integration updates velocity before position.</p>
 
-<img src="media/transistor-step3-led.jpg" alt="The transistor test circuit, with the LED between the emitter and the negative rail." width="400">
+<p><code>ax = 360 u sin(θ) − 0.1 vx<br/>ay = 360 u cos(θ) − 144 − 0.1 vy<br/>α = 8 s − 3 ω<br/>Δt = 1/60 s (training)</code></p>
 
+<p>Here u is throttle (0–1) and s is steering (−1–1). An upright stationary rocket hovers at 40% throttle. Units are simulation pixels, not SI distances.</p>
+
+<h3>Simulation parameters</h3>
+
+<ul>
+<li>Gravity: 144 px/s²</li>
+<li>Maximum thrust acceleration: 360 px/s²</li>
+<li>Linear drag coefficient: 0.1 s⁻¹</li>
+<li>Angular damping coefficient: 3 s⁻¹</li>
+<li>Training time step: 1/60 s</li>
+<li>Upright hover throttle: 40%</li>
+</ul>
+
+<img src="media/flight-approach.webp" alt="Original simulator in flight, with position, velocity and acceleration gauges." width="560">
+
+<p><small>Actual flight state and acceleration displayed by the simulator.</small></p>
+
+<h2>Geometry and collision</h2>
+
+<p><code>Rocket_draw</code></p>
+
+<p>The rocket body, nose and fins are rendered onto a transparent surface and rotated with its attitude. A separate solid surface excludes the flame. Pygame masks test overlap with the landing platform and ground, and a bounding rectangle checks the screen limits.</p>
+
+<p>The current landing requirements check |θ| ≤ 10°, |vx| and |vy| ≤ 40 px/s and horizontal error ≤ 70 px (half the platform width).</p>
+
+<img src="media/collision-geometry.png" alt="Rocket collision geometry and landing tolerance" width="540">
+
+<p><small>Collision geometry schematic. Pygame uses pixel masks for collision detection; the exhaust is excluded from the solid geometry.</small></p>
+
+<h2>Flight instrumentation</h2>
+
+<p><code>Controls + Background</code></p>
+
+<p>Manual controls change throttle and steering with the arrow keys. The interface displays horizontal and vertical position error, velocity, acceleration, throttle and an artificial horizon. Green arcs identify acceptable ranges; the horizon rotates opposite the rocket.</p>
+
+<p>Watch the recording on the final demo page to see the indicators update as the rocket moves.</p>
+
+<img src="media/flight-offset.webp" alt="Original simulator screenshot showing a horizontally displaced rocket, position and velocity gauges, throttle indicator and artificial horizon" width="560">
+
+<p><small>Actual Pygame flight interface, showing horizontal displacement and live telemetry.</small></p>
+
+<h2>Neural network</h2>
+
+<p><code>AI_model.forward</code></p>
+
+<p>The network receives seven normalized state variables: horizontal and vertical position error, horizontal and vertical velocity, sin θ, cos θ and angular velocity. Two 64-neuron hidden layers use tanh activation. The output has two values, transformed by sigmoid and tanh into throttle and steering.</p>
+
+<pre>h1 = torch.tanh(state @ W1 + b1)
+h2 = torch.tanh(h1 @ W2 + b2)
+output = h2 @ W3 + b3</pre>
+
+<p>All 4,802 parameters are explicit PyTorch tensors, without torch.nn. PyTorch automatic differentiation computes the gradients used to update the parameters.</p>
+
+<img src="media/neural-network.png" alt="Neural network architecture: seven inputs, two hidden layers of 64, two outputs" width="540">
+
+<p><small>Architecture schematic; each hidden layer contains 64 neurons, not just the illustrated nodes.</small></p>
+
+<h2>Reinforcement learning</h2>
+
+<p><code>AI_model.train</code></p>
+
+<p>During training, I used independent Gaussian distributions with standard deviation 0.5 as the exploratory phase (making the neural network try different trajectories by not being fixed to a deterministic output). The selected actions are squashed into valid commands and held for four physics steps. The episode reward evaluates the final position, speed, attitude, duration and landing success.</p>
+
+<p><code>C = 0.08|x − 500| + 0.125|y − 210|<br/>    + 0.1√(vx² + vy²) + (20/π)|θ|<br/>R = −C − 0.5T + (100 or −100)<br/>L = −(R − baseline)/100 × Σ log p(a|state)</code></p>
+
+<p>The program averages the gradients across 16 episodes (calculated through logarithmic probability distributions), calls <code>.backward()</code> and updates parameters manually with <code>.grad</code>. The configured run is 1,000 batches.</p>
+
+<img src="media/training-loop.png" alt="Policy gradient training loop" width="540">
+
+<p><small>Training algorithm schematic. The running baseline reduces variance; inference uses the network means without exploration noise.</small></p>
+
+<p>The <a href="demo.html">final demonstration</a> shows these components operating together in the original Python program.</p>
+
+<p><a href="media/rocket_simulator.py" download>Download the original Python source</a></p>
+
+<p>ENGR 1050 · Fall 2026 · University of Pennsylvania</p>
 </body>
 </html>

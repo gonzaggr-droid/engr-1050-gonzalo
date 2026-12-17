@@ -3,24 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Team Hover</title>
+  <title>Autonomous Rocket Landing Simulator</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <p><a href="index.html">Overview</a> | <a href="components.html">Components</a> | <a href="demo.html">Final demo</a></p>
 
-<h1>Team Hover</h1>
+<h1>Autonomous Rocket Landing Simulator</h1>
 
-<p>We put a small fan on the end of a pivoting arm and programmed a Raspberry Pi Pico to hold the arm at an angle we choose.</p>
+<p>A two-dimensional flight environment and a neural-network controller built from scratch in Python, combining rigid-body-inspired dynamics, interactive graphics and reinforcement learning.</p>
 
-<ul>
-  <li><b>Goal:</b> make the arm lift itself to 45 degrees and hover there.</li>
-  <li><b>What we achieved:</b> the arm lifts itself and hovers a few degrees below 45 degrees.</li>
-</ul>
+<ul><li><strong>Project goal</strong><p>My goal was to build a rocket landing simulator that can be controlled manually or by an AI programmed through reinforcement learning.</p><p>I aimed to develop a neural network that learns to land on a designated platform by controlling thrust and steering, without giving it a specific landing trajectory.</p></li><li><strong>What I achieved</strong><p>I managed to implement the physics, collision detection, flight graphics, manual controls, a stochastic policy-gradient training loop and a deterministic inference mode. The Python program can save and reload trained parameters, and the final demonstration shows the original simulator in operation, controlled by the neural network.</p><p>I also wanted to explore more features, such as optimizing fuel use, varying the rocket mass depending on how much fuel is left, factoring in random wind… Nevertheless, I didn’t have time to implement this before the deadline, so I’ll keep working on it on my own.</p></li></ul>
 
-<!-- To add a photo, upload it to the media folder and put its name in src. -->
-<img src="media/rig.jpg" alt="The end of the arm, with a small motor and a red propeller." width="470">
+<img src="media/flight-approach.webp" alt="Actual Python/Pygame rocket simulator with flight instruments and landing platform." width="560">
 
+<p><small>Actual flight interface from the Python/Pygame simulator.</small></p>
+
+<p>The simulator uses seven state inputs, two control outputs and 4,802 trainable neural-network parameters. The training physics rate is 60 Hz.</p>
+
+<p><a href="media/rocket_simulator.py" download>Download the original Python source</a></p>
+
+<p>ENGR 1050 · Fall 2026 · University of Pennsylvania</p>
 </body>
 </html>

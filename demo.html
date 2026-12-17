@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Team Hover: Final demo</title>
+  <title>Autonomous Rocket Landing Simulator: Final demo</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,11 +12,53 @@
 
 <h1>Final demo</h1>
 
-<p>When the program starts, the Pico reads the arm's angle about 20 times a second and sets the fan's power in proportion to how far the arm is from 45 degrees. Success looks like the arm rising on its own and staying near 45 degrees with nobody touching it.</p>
+<p>The final program attempts to land a rocket on a designated platform with low horizontal and vertical velocity and a nearly upright attitude. It supports manual piloting, stochastic training and autonomous inference from a saved neural-network checkpoint.</p>
 
-<!-- To add a video, upload the .mp4 to the media folder and put its name in src.
-     Or upload it to YouTube as Unlisted, click Share, then Embed, and paste that code here instead. -->
-<video src="media/final-demo.mp4" controls width="560"></video>
+<h2>Original simulator in action</h2>
 
+<p>The recording below shows the actual Python/Pygame implementation, including flight instruments, throttle changes, descent toward the platform and successful landing reports. This specific example is controlled by the trained neural network.</p>
+
+<video src="media/landing-demo.mp4" controls playsinline preload="metadata" poster="media/flight-approach.webp" width="560">
+  Your browser does not support embedded video. <a href="media/landing-demo.mp4">Download the recording.</a>
+</video>
+
+<p><small>Original screen recording · 34 seconds · December 17, 2026. <a href="media/landing-demo.mp4" download>Download video</a></small></p>
+
+<h2>Live flight telemetry</h2>
+
+<img src="media/flight-offset.webp" alt="Rocket displaced 157.1 pixels horizontally from the target with 51 percent throttle" width="560">
+
+<p><small>Horizontal displacement: +157.1 px. The gauges display position relative to the landing target, velocity and acceleration.</small></p>
+
+<img src="media/flight-approach.webp" alt="Rocket approaching the platform with horizontal error minus 6.3 pixels and 42 percent throttle" width="560">
+
+<p><small>Near the target: horizontal error −6.3 px, attitude 5.5°, throttle 42%. The instruments indicate the current flight state.</small></p>
+
+<h2>Successful landing</h2>
+
+<p><b>100% landing success rate after training.</b> Once trained, the neural network successfully landed the rocket in 100% of the observed attempts.</p>
+
+<p>The final landing report visible near the end of the recording shows the following measurements. All three displayed touchdown motion and attitude values are within the configured limits.</p>
+
+<h3>Final recorded touchdown</h3>
+
+<ul>
+<li>Horizontal velocity: +2.33 px/s (threshold: ±40 px/s)</li>
+<li>Vertical velocity: −12.54 px/s (threshold: ±40 px/s)</li>
+<li>Attitude: −0.17° (threshold: ±10°)</li>
+<li>Displayed reward: 139.29</li>
+</ul>
+
+<p>The original simulator renders live telemetry, responds to flight control inputs and reports a successful touchdown when its landing criteria are met.</p>
+
+<p>The values are transcribed from the on-screen landing report, not from a separate browser simulation. The 100% success rate refers to the observed attempts after training, rather than a rate calculated from this recording alone.</p>
+
+<h2>Original Python implementation</h2>
+
+<p>Run the original program locally with Python, NumPy, Pygame, PyTorch and Matplotlib. Set exactly one mode flag to True: <code>playing</code>, <code>AI_training</code> or <code>AI_trained</code>. Autonomous inference requires <code>rocket_trained.pth</code> in the working directory.</p>
+
+<p><a href="media/rocket_simulator.py" download>Download the original Python program</a></p>
+
+<p>ENGR 1050 · Fall 2026 · University of Pennsylvania</p>
 </body>
 </html>
